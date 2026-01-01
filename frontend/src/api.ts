@@ -89,3 +89,8 @@ export async function seedDatabase(): Promise<void> {
   const res = await fetch(`${API_BASE}/seed`, { method: 'POST' });
   if (!res.ok) throw new Error('Failed to seed database');
 }
+
+export async function resetDatabase(): Promise<void> {
+  const res = await fetch(`${API_BASE}/reset`, { method: 'POST' });
+  if (!res.ok) throw new Error('Failed to reset database');
+}

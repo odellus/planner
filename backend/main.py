@@ -124,11 +124,20 @@ def get_stats(db: Session = Depends(get_db)):
 
 # ============ Seed Data ============
 
+@app.post("/api/reset")
+def reset_database(db: Session = Depends(get_db)):
+    """Clear all data from the database."""
+    db.query(Goal).delete()
+    db.query(Category).delete()
+    db.commit()
+    return {"message": "Database reset"}
+
+
 @app.post("/api/seed")
 def seed_database(db: Session = Depends(get_db)):
     """Seed the database with initial goals from the HTML mockup."""
-    # Check if already seeded
-    if db.query(Category).count() > 0:
+    # Check if already seeded (check goals too, not just categories)
+    if db.query(Goal).count() > 0:
         return {"message": "Database already seeded"}
 
     # Categories with their goals

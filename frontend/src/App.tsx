@@ -22,12 +22,17 @@ function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
 
   // UI state
-  const [addingGoalTo, setAddingGoalTo] = useState<number | null>(null);
+  const [editingGoal, setEditingGoal] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+
+  // Add Goal modal
+  const [showAddGoal, setShowAddGoal] = useState(false);
+  const [newGoalCategoryId, setNewGoalCategoryId] = useState<number | null>(null);
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalTag, setNewGoalTag] = useState('');
   const [newGoalDesc, setNewGoalDesc] = useState('');
-  const [editingGoal, setEditingGoal] = useState<number | null>(null);
-  const [editTitle, setEditTitle] = useState('');
+
+  // Add Category modal
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryColor, setNewCategoryColor] = useState<string>('violet');
@@ -78,24 +83,25 @@ function App() {
     }
   };
 
-  const handleAddGoal = async (categoryId: number) => {
-    if (!newGoalTitle.trim()) return;
+  const handleAddGoal = async () => {
+    if (!newGoalTitle.trim() || !newGoalCategoryId) return;
     try {
       const goal = await createGoal({
-        category_id: categoryId,
+        category_id: newGoalCategoryId,
         title: newGoalTitle.trim(),
         tag: newGoalTag.trim() || undefined,
         description: newGoalDesc.trim() || undefined,
       });
       setCategories(cats =>
         cats.map(cat =>
-          cat.id === categoryId ? { ...cat, goals: [...cat.goals, goal] } : cat
+          cat.id === newGoalCategoryId ? { ...cat, goals: [...cat.goals, goal] } : cat
         )
       );
       setNewGoalTitle('');
       setNewGoalTag('');
       setNewGoalDesc('');
-      setAddingGoalTo(null);
+      setNewGoalCategoryId(null);
+      setShowAddGoal(false);
       refreshStats();
     } catch (err) {
       console.error('Failed to create goal:', err);
@@ -168,6 +174,13 @@ function App() {
     }
   };
 
+  const openAddGoal = () => {
+    if (categories.length > 0) {
+      setNewGoalCategoryId(categories[0].id);
+    }
+    setShowAddGoal(true);
+  };
+
   const formatDate = (date: Date) =>
     date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -213,11 +226,59 @@ function App() {
             <span className="stat-label">Progress:</span>
             <span className="stat-value">{stats.percent}%</span>
           </div>
-          <button className="add-category-btn" onClick={() => setShowAddCategory(true)}>
-            + Category
-          </button>
+          <div className="header-actions">
+            <button className="add-btn" onClick={openAddGoal}>+ Goal</button>
+            <button className="add-btn" onClick={() => setShowAddCategory(true)}>+ Category</button>
+          </div>
         </div>
       </header>
+
+      {/* Add Goal Modal */}
+      {showAddGoal && (
+        <div className="modal-overlay" onClick={() => setShowAddGoal(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <h3>New Goal</h3>
+            <select
+              value={newGoalCategoryId ?? ''}
+              onChange={e => setNewGoalCategoryId(Number(e.target.value))}
+            >
+              {categories.map(cat => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="Goal title"
+              value={newGoalTitle}
+              onChange={e => setNewGoalTitle(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAddGoal()}
+              autoFocus
+            />
+            <div className="input-row">
+              <input
+                type="text"
+                placeholder="Tag (optional)"
+                value={newGoalTag}
+                onChange={e => setNewGoalTag(e.target.value)}
+              />
+              <input
+                type="text"
+                placeholder="Description (optional)"
+                value={newGoalDesc}
+                onChange={e => setNewGoalDesc(e.target.value)}
+              />
+            </div>
+            <div className="modal-actions">
+              <button className="btn-secondary" onClick={() => setShowAddGoal(false)}>
+                Cancel
+              </button>
+              <button className="btn-primary" onClick={handleAddGoal}>
+                Add
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add Category Modal */}
       {showAddCategory && (
@@ -317,45 +378,8 @@ function App() {
                   </button>
                 </div>
               ))}
-
-              {/* Add Goal Form */}
-              {addingGoalTo === category.id ? (
-                <div className="add-goal-form">
-                  <input
-                    type="text"
-                    placeholder="Goal title"
-                    value={newGoalTitle}
-                    onChange={e => setNewGoalTitle(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleAddGoal(category.id)}
-                    autoFocus
-                  />
-                  <div className="add-goal-row">
-                    <input
-                      type="text"
-                      placeholder="Tag (optional)"
-                      value={newGoalTag}
-                      onChange={e => setNewGoalTag(e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Description (optional)"
-                      value={newGoalDesc}
-                      onChange={e => setNewGoalDesc(e.target.value)}
-                    />
-                  </div>
-                  <div className="add-goal-actions">
-                    <button className="btn-secondary" onClick={() => setAddingGoalTo(null)}>
-                      Cancel
-                    </button>
-                    <button className="btn-primary" onClick={() => handleAddGoal(category.id)}>
-                      Add
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button className="add-goal-btn" onClick={() => setAddingGoalTo(category.id)}>
-                  + Add goal
-                </button>
+              {category.goals.length === 0 && (
+                <div className="empty-category">No goals yet</div>
               )}
             </div>
           </div>
