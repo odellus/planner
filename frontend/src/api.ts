@@ -37,11 +37,52 @@ export async function createGoal(goal: {
   return res.json();
 }
 
+export async function updateGoal(
+  goalId: number,
+  updates: {
+    title?: string;
+    tag?: string;
+    description?: string;
+    completed?: boolean;
+    category_id?: number;
+  }
+): Promise<Goal> {
+  const res = await fetch(`${API_BASE}/goals/${goalId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  });
+  if (!res.ok) throw new Error('Failed to update goal');
+  return res.json();
+}
+
 export async function deleteGoal(goalId: number): Promise<void> {
   const res = await fetch(`${API_BASE}/goals/${goalId}`, {
     method: 'DELETE',
   });
   if (!res.ok) throw new Error('Failed to delete goal');
+}
+
+// Category operations
+export async function createCategory(category: {
+  name: string;
+  color: string;
+  order?: number;
+}): Promise<Category> {
+  const res = await fetch(`${API_BASE}/categories`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(category),
+  });
+  if (!res.ok) throw new Error('Failed to create category');
+  return res.json();
+}
+
+export async function deleteCategory(categoryId: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/categories/${categoryId}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error('Failed to delete category');
 }
 
 export async function seedDatabase(): Promise<void> {
